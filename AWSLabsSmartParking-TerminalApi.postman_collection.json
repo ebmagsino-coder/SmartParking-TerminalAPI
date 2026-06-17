@@ -1,0 +1,322 @@
+{
+  "info": {
+    "name": "AWSLabsSmartParking - Terminal API",
+    "description": "Smart Parking Terminal API for parking entry/exit operations, balance inquiry, and load balance.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://rws17kwpke.execute-api.ap-southeast-1.amazonaws.com/prod",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "cVNCI0WTGg7cgOMorzuyK9OMH7XW90tEyiNqQus0",
+      "type": "string"
+    },
+    {
+      "key": "cardId",
+      "value": "3123123123",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "0000001",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "x-api-key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Validate Card",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardId\": \"{{cardId}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/parking/validate-card",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "parking", "validate-card"]
+        },
+        "description": "Validate if a card is active and eligible for use."
+      },
+      "response": [
+        {
+          "name": "200 - Valid Card",
+          "status": "OK",
+          "code": 200,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"valid\": true,\n  \"cardId\": \"3123123123\",\n  \"cardType\": \"Registered\",\n  \"status\": \"Active\",\n  \"hasActiveSession\": false\n}"
+        },
+        {
+          "name": "400 - Invalid Card",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"error\": \"INVALID_CARD\",\n  \"message\": \"Card is not valid or inactive.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Entry",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardId\": \"{{cardId}}\",\n  \"sessionId\": \"{{sessionId}}\",\n  \"entryDate\": \"06/17/2026\",\n  \"entryTime\": \"08:30:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/parking/entry",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "parking", "entry"]
+        },
+        "description": "Record a vehicle entry and create a parking session.\n\nSession ID format: 7-digit sequence number from terminal.\nDate format: MM/DD/YYYY\nTime format: HH:mm:ss"
+      },
+      "response": [
+        {
+          "name": "200 - Entry Recorded",
+          "status": "OK",
+          "code": 200,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": true,\n  \"sessionId\": \"P202606170000001\",\n  \"cardId\": \"3123123123\",\n  \"entryDateTime\": \"2026-06-17T08:30:00\",\n  \"message\": \"Entry recorded successfully.\"\n}"
+        },
+        {
+          "name": "400 - Invalid Card",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"error\": \"INVALID_CARD\",\n  \"message\": \"Card is not valid or inactive.\"\n}"
+        },
+        {
+          "name": "409 - Duplicate Session",
+          "status": "Conflict",
+          "code": 409,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"error\": \"DUPLICATE_SESSION\",\n  \"message\": \"Card already has an active parking session.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Exit (CASH)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardId\": \"{{cardId}}\",\n  \"sessionId\": \"{{sessionId}}\",\n  \"exitDate\": \"06/17/2026\",\n  \"exitTime\": \"10:30:00\",\n  \"modeOfPayment\": \"CASH\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/parking/exit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "parking", "exit"]
+        },
+        "description": "Process vehicle exit with CASH payment.\n\nmodeOfPayment: CASH or PREPAID\nDate format: MM/DD/YYYY\nTime format: HH:mm:ss"
+      },
+      "response": [
+        {
+          "name": "200 - Exit Authorized (CASH)",
+          "status": "OK",
+          "code": 200,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": true,\n  \"exitAuthorized\": true,\n  \"sessionId\": \"P202606170000001\",\n  \"cardId\": \"3123123123\",\n  \"entryDateTime\": \"2026-06-17T08:30:00\",\n  \"exitDateTime\": \"2026-06-17T10:30:00\",\n  \"durationMinutes\": 120,\n  \"feeAmount\": 100.00,\n  \"paymentStatus\": \"Paid\",\n  \"modeOfPayment\": \"CASH\",\n  \"message\": \"Exit authorized. Thank you!\"\n}"
+        },
+        {
+          "name": "402 - Payment Required (PREPAID)",
+          "status": "Payment Required",
+          "code": 402,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"exitAuthorized\": false,\n  \"error\": \"PAYMENT_REQUIRED\",\n  \"sessionId\": \"P202606170000001\",\n  \"feeAmount\": 100.00,\n  \"durationMinutes\": 120,\n  \"message\": \"Payment required before exit. Fee: ₱100.00\"\n}"
+        },
+        {
+          "name": "400 - Grace Period Expired",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"exitAuthorized\": false,\n  \"error\": \"GRACE_PERIOD_EXPIRED\",\n  \"message\": \"Grace period expired. Please re-pay at the terminal or via mobile app.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Get Session",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/parking/session/P202606170000001",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "parking", "session", "P202606170000001"]
+        },
+        "description": "Get details of a parking session by session ID.\n\nSession ID format: P + YYYYMMDD + 7-digit sequence (16 chars total)"
+      },
+      "response": [
+        {
+          "name": "200 - Active Session",
+          "status": "OK",
+          "code": 200,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"sessionId\": \"P202606170000001\",\n  \"cardId\": \"3123123123\",\n  \"entryDateTime\": \"2026-06-17T08:30:00\",\n  \"exitDateTime\": null,\n  \"durationMinutes\": null,\n  \"feeAmount\": null,\n  \"status\": \"Active\",\n  \"paymentStatus\": \"Pending\"\n}"
+        },
+        {
+          "name": "404 - Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"error\": \"SESSION_NOT_FOUND\",\n  \"message\": \"Parking session not found.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Balance Inquiry",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardId\": \"{{cardId}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/parking/balance",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "parking", "balance"]
+        },
+        "description": "Retrieve current balance for a registered parking card.\n\nNote: Guest cards are not eligible for balance inquiry."
+      },
+      "response": [
+        {
+          "name": "200 - Balance Retrieved",
+          "status": "OK",
+          "code": 200,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": true,\n  \"cardId\": \"3123123123\",\n  \"cardType\": \"Registered\",\n  \"balance\": 500.00,\n  \"message\": \"Balance inquiry successful.\"\n}"
+        },
+        {
+          "name": "400 - Guest Card Not Eligible",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"error\": \"NOT_ELIGIBLE\",\n  \"message\": \"Guest cards are not eligible for balance inquiry.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Load Balance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardId\": \"{{cardId}}\",\n  \"amount\": 500.00,\n  \"modeOfPayment\": \"CASH\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/parking/load",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "parking", "load"]
+        },
+        "description": "Load balance onto a registered parking card.\n\nMinimum load amount: ₱100\nmodeOfPayment: CASH"
+      },
+      "response": [
+        {
+          "name": "200 - Load Successful",
+          "status": "OK",
+          "code": 200,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": true,\n  \"cardId\": \"3123123123\",\n  \"transactionId\": \"TXN20260617F7BD60\",\n  \"loadAmount\": 500.00,\n  \"previousBalance\": 0.00,\n  \"newBalance\": 500.00,\n  \"modeOfPayment\": \"CASH\",\n  \"timestamp\": \"2026-06-17T02:42:35\",\n  \"message\": \"Load successful. New balance: ₱500.00\"\n}"
+        },
+        {
+          "name": "400 - Below Minimum",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"error\": \"INVALID_AMOUNT\",\n  \"message\": \"Minimum load amount is ₱100.\"\n}"
+        },
+        {
+          "name": "400 - Guest Card",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": false,\n  \"error\": \"NOT_ELIGIBLE\",\n  \"message\": \"Guest cards are not eligible for loading.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Transaction History",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cardId\": \"{{cardId}}\",\n  \"page\": 1,\n  \"pageSize\": 10\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/parking/transactions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "parking", "transactions"]
+        },
+        "description": "Get transaction history for a card (parking fees + load transactions).\n\npage: minimum 1\npageSize: 1-50"
+      },
+      "response": [
+        {
+          "name": "200 - History Retrieved",
+          "status": "OK",
+          "code": 200,
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": "{\n  \"success\": true,\n  \"cardId\": \"3123123123\",\n  \"totalRecords\": 2,\n  \"page\": 1,\n  \"pageSize\": 10,\n  \"transactions\": [\n    {\n      \"transactionId\": \"f7bd60cf-b1c2-42bf-b93a-b16239d9f17e\",\n      \"type\": \"LOAD\",\n      \"sessionId\": null,\n      \"amount\": 500.00,\n      \"modeOfPayment\": \"LOAD\",\n      \"status\": \"Paid\",\n      \"entryDateTime\": null,\n      \"exitDateTime\": null,\n      \"durationMinutes\": null,\n      \"timestamp\": \"2026-06-17T02:42:35\"\n    },\n    {\n      \"transactionId\": \"28cbfdbc-254f-4f9b-ac59-c25e1abec938\",\n      \"type\": \"PARKING\",\n      \"sessionId\": \"P202606170000001\",\n      \"amount\": 100.00,\n      \"modeOfPayment\": \"CASH\",\n      \"status\": \"Paid\",\n      \"entryDateTime\": \"2026-06-17T08:30:00\",\n      \"exitDateTime\": \"2026-06-17T10:30:00\",\n      \"durationMinutes\": 120,\n      \"timestamp\": \"2026-06-17T02:42:01\"\n    }\n  ]\n}"
+        }
+      ]
+    }
+  ]
+}

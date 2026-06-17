@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+publish/
+*.user
+*.suo
+*.vs/
+
+# CDK
+cdk/node_modules/
+cdk/dist/
+cdk/cdk.out/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
